@@ -102,3 +102,9 @@ The item is added to the regular Home feed. A website may block iframe embedding
 - Successful logins issue a hashed, 30-day trusted-device switch token so accounts already signed in on this device can switch without re-entering passwords. Passwords are not stored. Only use this on a device you control.
 - Mobile-number login is supported with the account password. **Phone-number-only login requires SMS OTP delivery and verification**, which is not configured in this project; no insecure number-only login bypass was added.
 - These changes passed Node syntax checks and ZIP integrity checks. They have not been deployed or live-tested on Render.
+
+## Playback, profile crop and chat polish
+- Mini-player expansion keeps the existing HTML video element and restores the last playback timestamp before resuming, avoiding a fresh video instance resetting to the beginning.
+- Profile editing supports updating both the profile DP/channel logo and back-cover image, with square DP and wide cover crop previews plus zoom controls before saving.
+- Chat contact discovery is presented as a WhatsApp-style searchable chat list; the phone-contact sync and invite buttons are removed from the main Chat screen.
+- Watch-page channel avatar sizing is reduced and channel Follow/Message actions remain available on creator posts.
