@@ -92,3 +92,13 @@ The item is added to the regular Home feed. A website may block iframe embedding
 - Both call participants have their own End Call and Mute controls; the remote-audio toggle is available on both sides. Video calls also show local/remote video and a camera-switch control.
 - Existing chat attachment support includes images, videos, audio, documents, voice notes, video notes, and consent-based current-location sharing.
 - Browser speaker toggle mutes/unmutes remote audio. Selecting the physical Android loudspeaker/earpiece route is browser/device dependent and is not guaranteed in a web app. WebRTC calls may also need a TURN relay for some mobile networks; this project currently uses public STUN servers.
+
+
+## Latest chat, playback and account updates
+- Chat composer height reduced on mobile; message bubbles remain scrollable.
+- Contact rows show avatar, name and mobile number where available; chat header shows the number only for existing chat/follow connections.
+- Added **Share my contact** and message-level forwarding for image, video, audio, file and HYPER post messages to another HYPER contact. Contact sharing sends the signed-in user's own contact card; it does not expose unrelated phone contacts.
+- Mini-player now reuses the same video element when expanding back to the watch page, preserving playback position. Opening a different video closes the previous mini-player; switching accounts pauses media and closes the mini-player.
+- Successful logins issue a hashed, 30-day trusted-device switch token so accounts already signed in on this device can switch without re-entering passwords. Passwords are not stored. Only use this on a device you control.
+- Mobile-number login is supported with the account password. **Phone-number-only login requires SMS OTP delivery and verification**, which is not configured in this project; no insecure number-only login bypass was added.
+- These changes passed Node syntax checks and ZIP integrity checks. They have not been deployed or live-tested on Render.
