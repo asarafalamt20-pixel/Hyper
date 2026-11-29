@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: DATA_DIR
         value: /tmp/hyper-data
+      - key: SESSION_DIR
+        value: /tmp/hyper-data/sessions
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

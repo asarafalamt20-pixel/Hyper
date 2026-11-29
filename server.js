@@ -80,7 +80,21 @@ async function deleteStoredFile(url) {
   if (url.startsWith('/uploads/')) { try { fs.unlinkSync(path.join(UPLOAD_DIR,path.basename(url))); } catch {} }
 }
 function quotaUpload(middleware) { return (req,res,next)=>middleware(req,res,async err=>{ if(err) return next(err); const incoming=[...(req.file?[req.file]:[]),...(req.files?Object.values(req.files).flat():[])]; const total=incoming.reduce((n,f)=>n+(Number(f.size)||0),0); if(total){ const globalUsed=allAppStorageBytes(); if(globalUsed+total>APP_STORAGE_CAP_BYTES){ for(const f of incoming) try{fs.unlinkSync(f.path)}catch{} return res.status(413).json({error:'HYPER app storage limit reached (9 GB). Uploads are paused for everyone until files are deleted.',globalUsed,globalLimit:APP_STORAGE_CAP_BYTES}); } const used=userStorageFiles(req.user.id).used; if(used+total>userStorageLimit(req.user)){ for(const f of incoming) try{fs.unlinkSync(f.path)}catch{} return res.status(413).json({error:'Storage limit reached. Buy a Storage Pack or delete old uploads.',used,limit:userStorageLimit(req.user)}); } } next(); }); }
-const sessionMiddleware = session({ store:new FileStore({path:path.join(DATA_DIR,'sessions'),reapInterval:3600,ttl:30*86400}), secret:process.env.SESSION_SECRET || 'change-this-hyper-session-secret-before-production', resave:false, saveUninitialized:false, proxy:true,cookie:{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:30*86400000} });
+// Re-create the session directory immediately before FileStore initialization.
+// Some hosts recreate the app working directory during deploys, so an earlier
+// mkdir during data-directory setup is not sufficient on its own.
+const SESSION_DIR = path.resolve(process.env.SESSION_DIR || path.join(DATA_DIR, 'sessions'));
+try { fs.mkdirSync(SESSION_DIR, { recursive: true }); fs.accessSync(SESSION_DIR, fs.constants.W_OK); }
+catch (err) {
+  console.warn('Session directory unavailable:', SESSION_DIR, err.message);
+  const fallbackSessionDir = path.join('/tmp', 'hyper-sessions');
+  fs.mkdirSync(fallbackSessionDir, { recursive: true });
+  fs.accessSync(fallbackSessionDir, fs.constants.W_OK);
+  console.warn('Using temporary session directory:', fallbackSessionDir);
+  process.env.SESSION_DIR = fallbackSessionDir;
+}
+const ACTIVE_SESSION_DIR = process.env.SESSION_DIR || SESSION_DIR;
+const sessionMiddleware = session({ store:new FileStore({path:ACTIVE_SESSION_DIR,reapInterval:3600,ttl:30*86400}), secret:process.env.SESSION_SECRET || 'change-this-hyper-session-secret-before-production', resave:false, saveUninitialized:false, proxy:true,cookie:{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production',maxAge:30*86400000} });
 app.use(helmet({ contentSecurityPolicy:false }));
 app.use(express.json({limit:'2mb'}));
 app.use(sessionMiddleware);
@@ -101,7 +115,7 @@ const upload = multer({ storage, limits:{fileSize:100*1024*1024}, fileFilter:(re
   cb(ok ? null : new Error('Unsupported file type. Choose JPG, PNG, MP4, MOV, WEBM or a document.'), ok);
 }});
 
-app.get('/health',(req,res)=>{const appStorageBytes=allAppStorageBytes();res.json({ok:true,app:'HYPER',mediaStorage:'local-server-disk',appStorageBytes,appStorageLimitBytes:APP_STORAGE_CAP_BYTES,uploadsPaused:appStorageBytes>=APP_STORAGE_CAP_BYTES});});
+app.get('/health',(req,res)=>{const appStorageBytes=allAppStorageBytes();res.json({ok:true,app:'HYPER',mediaStorage:'local-server-disk',sessionStore:'file',sessionDirectoryReady:fs.existsSync(ACTIVE_SESSION_DIR),appStorageBytes,appStorageLimitBytes:APP_STORAGE_CAP_BYTES,uploadsPaused:appStorageBytes>=APP_STORAGE_CAP_BYTES});});
 app.get('/api/me',(req,res)=>{ const u=getUser(req); res.json({user:u?publicUser(u):null}); });
 app.get('/api/admin/overview',auth,adminOnly,(req,res)=>res.json({stats:{users:db.users.length,posts:db.posts.length,stories:db.stories.length,messages:db.messages.length,reports:db.reports.length},users:db.users.map(u=>({...publicUser(u),suspended:!!u.suspended}))}));
 app.post('/api/admin/users/:id/suspend',auth,adminOnly,(req,res)=>{const u=db.users.find(x=>x.id===req.params.id);if(!u||u.id===req.user.id)return res.status(400).json({error:'Invalid user'});u.suspended=!u.suspended;save();res.json({suspended:u.suspended});});
