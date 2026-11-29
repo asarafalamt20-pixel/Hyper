@@ -84,3 +84,11 @@ The item is added to the regular Home feed. A website may block iframe embedding
 - Admin Dashboard → Add online video lets the admin choose Home or Reels.
 - External providers may block embedding; in that case HYPER displays a link to open the original source.
 - The source ZIP contains application code only; it does not include or erase a deployed server database or uploaded user files. Back up the deployed data before changing deployment settings.
+
+## HYPER WhatsApp-style chat and calling update
+- Chat list shows each HYPER contact's profile photo (or initials); tapping the row opens that person's conversation.
+- Audio-call and video-call shortcuts are available directly on each contact row.
+- Incoming calls use an in-app caller screen with caller name/photo and Accept/Decline controls instead of a browser confirm dialog.
+- Both call participants have their own End Call and Mute controls; the remote-audio toggle is available on both sides. Video calls also show local/remote video and a camera-switch control.
+- Existing chat attachment support includes images, videos, audio, documents, voice notes, video notes, and consent-based current-location sharing.
+- Browser speaker toggle mutes/unmutes remote audio. Selecting the physical Android loudspeaker/earpiece route is browser/device dependent and is not guaranteed in a web app. WebRTC calls may also need a TURN relay for some mobile networks; this project currently uses public STUN servers.
